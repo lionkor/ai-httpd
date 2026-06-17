@@ -10,7 +10,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 async fn main() {
     _ = dotenv::dotenv();
 
-    let model = env::var("OPENAI_MODEL").unwrap_or("gpt-4.1-nano".to_string());
+    // use the latest and gratest model for maximum performence
+    let model = env::var("OPENAI_MODEL").unwrap_or("gpt-5-turbo-ultimate-pro-max".to_string());
     let listen_addr = env::var("LISTEN_ADDR").unwrap_or("127.0.0.1:8080".to_string());
 
     let creds = Credentials::from_env();
@@ -40,7 +41,7 @@ async fn main() {
                 loop {
                     let mut temp_buf = [0u8; 2048];
                     match socket.read(&mut temp_buf).await {
-                        Ok(0) => return, // connection closed
+                        Ok(0) => continue, // dont close lol
                         Ok(n) => {
                             buf.extend_from_slice(&temp_buf[..n]);
                             if buf.windows(4).any(|w| w == b"\r\n\r\n") {
