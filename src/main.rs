@@ -36,6 +36,7 @@ async fn main() {
         tokio::spawn(async move {
             let mut messages = messages.clone();
             loop {
+                const MAX_REQUEST_SIZE: usize = 16 * 1024 * 1024; // 16 MB
                 let mut buf = vec![];
                 loop {
                     let mut temp_buf = [0u8; 2048];
@@ -43,6 +44,10 @@ async fn main() {
                         Ok(0) => return, // connection closed
                         Ok(n) => {
                             buf.extend_from_slice(&temp_buf[..n]);
+                            if buf.len() > MAX_REQUEST_SIZE {
+                                eprintln!("Request exceeds {} bytes, dropping connection", MAX_REQUEST_SIZE);
+                                return;
+                            }
                             if buf.windows(4).any(|w| w == b"\r\n\r\n") {
                                 break;
                             }
@@ -55,7 +60,13 @@ async fn main() {
                 }
 
                 // Get the peer IP address for logging
-                let peer_addr = socket.peer_addr().unwrap();
+                let peer_addr = match socket.peer_addr() {
+                    Ok(addr) => addr,
+                    Err(err) => {
+                        eprintln!("Failed to get peer address: {}", err);
+                        return;
+                    }
+                };
                 let request = String::from_utf8_lossy(&buf);
                 println!("[{:?}] Received request: \n{}", peer_addr, request);
                 messages.push(ChatCompletionMessage {
@@ -79,7 +90,12 @@ async fn main() {
                     }
                 };
                 let returned_message = match completion.choices.first() {
-                    Some(val) => val.message.content.clone().unwrap(),
+                    Some(val) => match &val.message.content {
+                        Some(content) => content.clone(),
+                        None => {
+                            "HTTP/1.1 500 Internal Server Error\r\n\r\nModel returned empty content".to_string()
+                        }
+                    },
                     None => {
                         "HTTP/1.1 500 Internal Server Error\r\n\r\nNo choices returned".to_string()
                     }
