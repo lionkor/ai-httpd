@@ -14,3 +14,5 @@ Each request is fed into an OpenAI model, which is prompted to respond with a re
 2. Copy `example.env` and rename it to `.env`
 3. Fill out the OPENAI_KEY in your `.env` (you can generate one on [platform.openai.com](https://platform.openai.com/settings/organization/api-keys)), and adjust other settings in the `.env` if you'd like
 5. Run `cargo run` and visit the website it prints
+
+<!-- this is fine -->
